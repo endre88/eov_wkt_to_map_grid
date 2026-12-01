@@ -98,52 +98,72 @@ function alakito(){
     var value = document.getElementById("uname").value;
     if (!value) return;
 
-    // Csak tisztítjuk a szöveget, de NEM konvertáljuk át a proj4-gyel egyesével, 
-    // mert az OpenLayers WKT olvasója (a proj4 regisztrációval) ezt megteszi automatikusan.
-    
-    // Tegyük fel, hogy a bemenet EOV WKT (pl. POLYGON((x y, x y, ...)))
-    // Ha a bemenet már eleve EPSG:4326 vagy EOV, igazítsuk hozzá a dataProjection értéket.
-    
-    var format = new ol.format.WKT();
-    
-    // Fontos: regisztrálni kell a proj4-et az OpenLayers számára, hogy ismerje az EPSG:23700-at:
-    // ol.proj.proj4.register(proj4); (ha még nincs fentebb meghívva)
+    // Eltávolítjuk a POLYGON(( és )) részeket, hogy csak a koordináták maradjanak
+    var cleanStr = value.replace(/POLYGON\s*\(\(\s*/i, "").replace(/\s*\)\)\s*$/, "");
+    var coordPairs = cleanStr.split(",");
 
-    try {
-        var feature = format.readFeature(value, {
-            dataProjection: "EPSG:23700", // Jelöljük meg, hogy a bemenő WKT milyen vetületű
-            featureProjection: "EPSG:3857" // A webes térkép vetülete
-        });
+    var wktFormattedCoords = [];
+    var displayLines = [];
+    var ossz = [];
+    var ossz1 = [];
 
-        var countryStyle = new ol.style.Style({
-            fill: new ol.style.Fill({
-                color: [Math.floor((Math.random() * 254) + 1), Math.floor((Math.random() * 254) + 1), Math.floor((Math.random() * 254) + 1), 0.5]
-            }),
-            stroke: new ol.style.Stroke({
-                color: [Math.floor((Math.random() * 254) + 1), Math.floor((Math.random() * 254) + 1), Math.floor((Math.random() * 254) + 1), 1],
-                width: 3
-            })
-        });
+    for (var j = 0; j < coordPairs.length; j++) {
+        var parts = coordPairs[j].trim().split(/\s+/);
+        if (parts.length < 2) continue;
 
-        feature.setStyle(countryStyle);
+        var x = parseFloat(parts[0]);
+        var y = parseFloat(parts[1]);
+        if (isNaN(x) || isNaN(y)) continue;
 
-        var vectorSource = new ol.source.Vector({
-            features: [feature]
-        });
+        ossz.push(x);
+        ossz1.push(y);
 
-        var vector = new ol.layer.Vector({
-            source: vectorSource
-        });
+        // Átalakítás EPSG:23700-ról (EOV) EPSG:4326-ra (WGS84)
+        var p = new proj4.Point(x, y);
+        proj4.transform(source, dest, p);
 
-        map.addLayer(vector);
-
-        // Középre igazítás apolygon sajátextentje (határai) alapján
-        var extent = vectorSource.getExtent();
-        map.getView().fit(extent, { padding: [50, 50, 50, 50], maxZoom: 14 });
-
-    } catch (e) {
-        console.error("Hiba a WKT feldolgozása közben: ", e);
+        wktFormattedCoords.push(p.x + " " + p.y);
+        displayLines.push(x + " " + y + " -> " + p.x.toFixed(6) + " " + p.y.toFixed(6));
     }
+
+    // Koordinátapárok kiírása a #convert elembe
+    $("#convert").html(displayLines.join("<br>"));
+
+    if (wktFormattedCoords.length < 3) return;
+
+    // Új WKT string összerakása EPSG:4326 formátumban
+    var wkt = "POLYGON((" + wktFormattedCoords.join(", ") + "))";
+
+    var format = new ol.format.WKT();
+    var feature = format.readFeature(wkt, {
+        dataProjection: "EPSG:4326",
+        featureProjection: "EPSG:3857"
+    });
+
+    var countryStyle = new ol.style.Style({
+        fill: new ol.style.Fill({
+            color: [Math.floor((Math.random() * 254) + 1), Math.floor((Math.random() * 254) + 1), Math.floor((Math.random() * 254) + 1), 0.5]
+        }),
+        stroke: new ol.style.Stroke({
+            color: [Math.floor((Math.random() * 254) + 1), Math.floor((Math.random() * 254) + 1), Math.floor((Math.random() * 254) + 1), 1],
+            width: 3
+        })
+    });
+
+    feature.setStyle(countryStyle);
+
+    var vectorSource = new ol.source.Vector({
+        features: [feature]
+    });
+
+    var vector = new ol.layer.Vector({
+        source: vectorSource
+    });
+
+    map.addLayer(vector);
+
+    var extent = vectorSource.getExtent();
+    map.getView().fit(extent, { padding: [50, 50, 50, 50], maxZoom: 18 });
 }
  
  
