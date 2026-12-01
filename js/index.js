@@ -94,44 +94,53 @@ function filter() {
 }
  
   /* --------------------------------------------Koordináta konvertálás ---------------------------------------------------*/
-function alakito(){
-    var value = document.getElementById("uname").value;
-    if (!value) return;
+function alakito() {
+    var unameEl = document.getElementById("uname");
+    var convertEl = document.getElementById("convert");
+    if (!unameEl || !convertEl) return;
 
-    // Eltávolítjuk a POLYGON(( és )) részeket, hogy csak a koordináták maradjanak
-    var cleanStr = value.replace(/POLYGON\s*\(\(\s*/i, "").replace(/\s*\)\)\s*$/, "");
+    var value = unameEl.value.trim();
+    if (!value) {
+        convertEl.value = "";
+        return;
+    }
+
+    // POLYGON(( ... )) burkoló eltávolítása
+    var cleanStr = value
+        .replace(/^\s*POLYGON\s*\(\(\s*/i, "")
+        .replace(/\s*\)\)\s*$/, "");
+
     var coordPairs = cleanStr.split(",");
-
     var wktFormattedCoords = [];
     var displayLines = [];
-    var ossz = [];
-    var ossz1 = [];
 
     for (var j = 0; j < coordPairs.length; j++) {
-        var parts = coordPairs[j].trim().split(/\s+/);
+        var parts = coordPairs[j].trim().replace(/,/g, ".").split(/\s+/);
         if (parts.length < 2) continue;
 
         var x = parseFloat(parts[0]);
         var y = parseFloat(parts[1]);
         if (isNaN(x) || isNaN(y)) continue;
 
-        ossz.push(x);
-        ossz1.push(y);
+        // Kiírandó EOV koordinátapár 2 tizedesjegyre kerekítve
+        displayLines.push(x.toFixed(2) + " " + y.toFixed(2));
 
-        // Átalakítás EPSG:23700-ról (EOV) EPSG:4326-ra (WGS84)
+        // Átalakítás EPSG:23700 -> EPSG:4326 az OpenLayers WKT-hez
         var p = new proj4.Point(x, y);
         proj4.transform(source, dest, p);
-
         wktFormattedCoords.push(p.x + " " + p.y);
-        displayLines.push(x + " " + y + " -> " + p.x.toFixed(6) + " " + p.y.toFixed(6));
     }
 
-    // Koordinátapárok kiírása a #convert elembe
-    $("#convert").html(displayLines.join("<br>"));
+    // Kiírás a #convert textarea-ba soronként
+    convertEl.value = displayLines.join("\n");
 
     if (wktFormattedCoords.length < 3) return;
 
-    // Új WKT string összerakása EPSG:4326 formátumban
+    // Ha a polygon nincs lezárva (első pont != utolsó pont), zárd le a WKT-t
+    if (wktFormattedCoords[0] !== wktFormattedCoords[wktFormattedCoords.length - 1]) {
+        wktFormattedCoords.push(wktFormattedCoords[0]);
+    }
+
     var wkt = "POLYGON((" + wktFormattedCoords.join(", ") + "))";
 
     var format = new ol.format.WKT();
@@ -142,10 +151,20 @@ function alakito(){
 
     var countryStyle = new ol.style.Style({
         fill: new ol.style.Fill({
-            color: [Math.floor((Math.random() * 254) + 1), Math.floor((Math.random() * 254) + 1), Math.floor((Math.random() * 254) + 1), 0.5]
+            color: [
+                Math.floor((Math.random() * 254) + 1),
+                Math.floor((Math.random() * 254) + 1),
+                Math.floor((Math.random() * 254) + 1),
+                0.5
+            ]
         }),
         stroke: new ol.style.Stroke({
-            color: [Math.floor((Math.random() * 254) + 1), Math.floor((Math.random() * 254) + 1), Math.floor((Math.random() * 254) + 1), 1],
+            color: [
+                Math.floor((Math.random() * 254) + 1),
+                Math.floor((Math.random() * 254) + 1),
+                Math.floor((Math.random() * 254) + 1),
+                1
+            ],
             width: 3
         })
     });
