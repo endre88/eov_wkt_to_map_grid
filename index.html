@@ -52,15 +52,17 @@
 
          </div>
          <div id="gombok">
-            <button id="gomb" class="btn btn-primary" onclick="myFunction()" data-toggle="tooltip" data-placement="bottom" title="Nagyíts a megadott polygonra"><i class="fas fa-crosshairs"></i>
-   </button>
-            <button id="refresh" class="btn btn-primary">Térkép újratöltése</button>
-         </div>
-         <div id="e-k">
-            <div><label for="convert">E-közmű koordináta párok: </label>
-       <textarea rows="5" cols="50" id="convert"  data-toggle="tooltip" data-placement="left" title="A polygont koordináta párokra bontott stílusban itt találod (automatikusan másolódik kattintást követően):" onclick="this.select(); document.execCommand('copy')"></textarea>
+            <button type="button" id="gomb" class="btn btn-primary" data-toggle="tooltip" data-placement="bottom" title="Nagyíts a megadott polygonra">
+              <i class="fas fa-crosshairs"></i>
+            </button>
+            <button type="button" id="refresh" class="btn btn-primary">Térkép újratöltése</button>
+          </div>
+          <div id="e-k">
+            <div>
+              <label for="convert">E-közmű koordináta párok: </label>
+              <textarea rows="5" cols="50" id="convert" data-toggle="tooltip" data-placement="left" title="A polygont koordináta párokra bontott stílusban itt találod (automatikusan másolódik kattintást követően):" onclick="this.select(); document.execCommand('copy')"></textarea>
             </div>
-         </div>
+          </div>
          <div class="filter">         
          <div id="telepulesek_div">
             <input type="text" id="search" name="search" onkeyup="filter()" autocomplete="off" placeholder="Add meg a keresett települést" > 
